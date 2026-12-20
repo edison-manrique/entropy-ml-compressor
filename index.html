@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Entropy ML Lab — Universal Lossless Zig &amp; WebAssembly Compressor</title>
+    <meta
+      name="description"
+      content="Benchmark and test Entropy ML v5, a zero-header lossless Mixture-of-Experts compressor written in Zig with SIMD MLP, PAQ log-odds O0–O4 context modeling, and heteroscedastic SciML-RLS."
+    />
+    <meta
+      name="keywords"
+      content="entropy compression, lossless compressor, Zig, WebAssembly, PAQ, mixture of experts, arithmetic coding, SciML, RLS, benchmark, zlib, lzma, bzip2"
+    />
+    <meta name="author" content="Edison Manrique Chocce" />
+    <meta name="theme-color" content="#1d4ed8" />
+    <meta name="robots" content="index, follow" />
+
+    <meta property="og:title" content="Entropy ML Lab — Lossless Zig &amp; WASM Compressor" />
+    <meta
+      property="og:description"
+      content="Interactive benchmark laboratory comparing Entropy ML v5 (Zig SIMD + PAQ log-odds + SciML-RLS) against zlib, bzip2, and LZMA with live WebAssembly testing."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Entropy ML Lab — Lossless Zig &amp; WASM Compressor" />
+    <meta
+      name="twitter:description"
+      content="Native Zig compression engine beating zlib, bzip2, and LZMA across hostile entropy, chaos, parity, and source benchmarks. Live zero-GC WASM demo."
+    />
+
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Entropy ML Lab",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Linux, macOS, Windows, WebAssembly",
+        "license": "https://www.apache.org/licenses/LICENSE-2.0",
+        "author": {
+          "@type": "Person",
+          "name": "Edison Manrique Chocce"
+        },
+        "description": "Zero-header universal lossless Mixture-of-Experts entropy compressor implemented in Zig with native ReleaseFast benchmarks and a zero-GC WebAssembly SolidJS 2.0 web laboratory."
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

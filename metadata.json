@@ -1,0 +1,6 @@
+{
+  "name": "Entropy ML Lab",
+  "description": "High-performance lossless Mixture-of-Experts entropy compressor in Zig with native ReleaseFast benchmarks and a zero-GC WebAssembly SolidJS 2.0 web laboratory.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
