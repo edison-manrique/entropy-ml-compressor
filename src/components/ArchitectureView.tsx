@@ -8,9 +8,10 @@ export function ArchitectureView() {
       <div class={styles.header}>
         <h1 class={styles.title}>Engine Architecture &amp; Bottleneck Log</h1>
         <p class={styles.subtitle}>
-          Entropy ML v6 (Zig 0.17.1) combines five orthogonal online predictors under a Bayesian Hedge switching
-          meta-gater and encodes every bit with a 32-bit exact binary arithmetic coder—requiring zero model weight bytes
-          inside raw streams and adding CRC32 + chunked auto-store inside .eml6 file archives.
+          Entropy ML v7 (modular Zig 0.17.1) combines five orthogonal online predictors under a Bayesian Hedge
+          switching meta-gater with deterministic byte-level dormant gating, encoding every bit via a 32-bit exact
+          binary arithmetic coder—zero model weight bytes on raw streams and CRC32 + chunked auto-store inside .eml6
+          file archives.
         </p>
       </div>
 
@@ -34,7 +35,7 @@ export function ArchitectureView() {
       </section>
 
       <section class={styles.section}>
-        <h2 class={styles.sectionTitle}>Verified Optimization Iterations (v4 → v5 → v6)</h2>
+        <h2 class={styles.sectionTitle}>Verified Optimization Iterations (v6 → v7)</h2>
         <div class={styles.tableWrap}>
           <table class={styles.table}>
             <thead>
@@ -65,26 +66,26 @@ export function ArchitectureView() {
         <div class={styles.twoCol}>
           <div class={styles.infoCard}>
             <h3 class={styles.infoCardTitle}>Native Zig 0.17.1 Tests &amp; Benchmarks</h3>
-            <pre class={styles.codeBlock}>{`# Lossless unit tests (edge cases + chaos + EML6 CRC32)
-zig test zig/entropy_ml_v6.zig -O ReleaseSafe
+            <pre class={styles.codeBlock}>{`# Fast modular unit tests (1.78 s in Debug!)
+zig test zig/main.zig -O Debug
 
-# Native ReleaseFast hostile benchmark suite
-zig build bench -Doptimize=ReleaseFast
+# Native ReleaseFast hostile benchmark suite (~2.6 s total)
+cd zig && zig build bench -Doptimize=ReleaseFast
 
 # Any-file compression / decompression (.eml6)
-zig-out/bin/entropy_ml_v6 c input.bin out.eml6
-zig-out/bin/entropy_ml_v6 d out.eml6 restored.bin`}</pre>
+zig-out/bin/entropy_ml_v7 c input.bin out.eml6
+zig-out/bin/entropy_ml_v7 d out.eml6 restored.bin`}</pre>
           </div>
 
           <div class={styles.infoCard}>
             <h3 class={styles.infoCardTitle}>Zero-GC WebAssembly Compilation</h3>
-            <pre class={styles.codeBlock}>{`# Compile entropy_ml_v6 directly from Zig 0.17.1 to WASM
+            <pre class={styles.codeBlock}>{`# Compile modular v7 engine from Zig 0.17.1 to WASM (904 KB)
 zig build-exe zig/wasm_entry.zig \\
   -target wasm32-freestanding -O ReleaseFast \\
   -fno-entry -rdynamic --stack 2097152 \\
   -femit-bin=public/entropy_ml.wasm
 
-# Fixed 28 MB linear-memory arena (peak ~14.86 MB)
+# Fixed 12 MB linear-memory arena (peak 6.73 MB)
 # Resets arena_offset = 0 after every call (0 B leaked)`}</pre>
           </div>
         </div>
@@ -94,9 +95,10 @@ zig build-exe zig/wasm_entry.zig \\
         <div class={styles.infoCard}>
           <h3 class={styles.infoCardTitle}>Next Research Hypotheses</h3>
           <p class={styles.prose}>
-            Next experiments beyond v6: evaluate a discrete ±3/±2 quantized probability head in E4 to approach the
-            exact log₂(7) = 2.807 bpb Shannon bound on bounded integer jitter, test a compact Order-6 suffix trie for
-            larger source trees (256 KB–1 MB), and benchmark SIMD-batched logistic mixing inside E3.
+            Next experiments beyond v7: evaluate a discrete ±3/±2 quantized probability head in E4 to approach the
+            exact log₂(7) = 2.807 bpb Shannon bound on bounded integer jitter, tune adaptive wake-up bursts to bring
+            Rand→XOR3 below 21.5 KB while keeping RNG streams fast, and benchmark rANS coding vs binary arithmetic
+            coding for higher throughput.
           </p>
         </div>
       </section>

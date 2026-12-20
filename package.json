@@ -1,7 +1,7 @@
 {
   "name": "entropy-ml-lab",
   "private": true,
-  "version": "6.0.0",
+  "version": "7.0.0",
   "description": "High-performance lossless Mixture-of-Experts entropy compressor written in Zig with native benchmarks and a zero-GC WebAssembly SolidJS 2.0 web laboratory.",
   "author": "Edison Manrique Chocce",
   "license": "Apache-2.0",
@@ -13,7 +13,7 @@
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit",
     "test": "npx --yes tsx --test test/metrics.test.ts test/wasm.test.ts",
-    "zig:test": "cd zig && zig build test",
+    "zig:test": "zig test zig/main.zig -O Debug",
     "zig:bench": "cd zig && zig build bench",
     "zig:wasm": "zig build-exe zig/wasm_entry.zig -target wasm32-freestanding -O ReleaseFast -fno-entry -rdynamic --stack 2097152 -femit-bin=public/entropy_ml.wasm"
   },

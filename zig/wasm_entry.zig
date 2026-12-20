@@ -1,16 +1,16 @@
 // ============================================================================
-// wasm_entry.zig — Interfaz WASM Zero-GC (modo punteros + Arena fija)
+// wasm_entry.zig — Interfaz WASM Zero-GC (modo punteros + Arena fija 12 MB)
 //
-// Compila entropy_ml_v6.zig directamente a WebAssembly freestanding (Zig 0.17.1).
+// Compila engine.zig (Entropy ML v7) directamente a WebAssembly freestanding.
 // Sin garbage collector, sin libc, memoria lineal controlada con fugas=0.
 // ============================================================================
 
 const std = @import("std");
-const eml = @import("entropy_ml_v6.zig");
+const engine = @import("engine.zig");
+const datasets = @import("datasets.zig");
 
-// Arena estatica de 28 MB para tablas del modelo (CM O0-O5 + 2-slot match + MLP)
-// y buffers de trabajo por bloque (streaming/chunked desde JS).
-const ARENA_SIZE: usize = 28 * 1024 * 1024;
+// Arena estatica de 12 MB (tablas L3-friendly de ~3.5 MB + structs ~0.9 MB + buffers)
+const ARENA_SIZE: usize = 12 * 1024 * 1024;
 var arena_buf: [ARENA_SIZE]u8 align(16) = undefined;
 var arena_offset: usize = 0;
 
@@ -19,8 +19,8 @@ const IO_BUF_SIZE: usize = 2 * 1024 * 1024;
 var io_in_buf: [IO_BUF_SIZE]u8 align(16) = undefined;
 var io_out_buf: [IO_BUF_SIZE]u8 align(16) = undefined;
 
-var last_avg_w: [eml.N_EXP]f32 = .{ 0.2, 0.2, 0.2, 0.2, 0.2 };
-var last_trace: [eml.TRACE_POINTS][eml.N_EXP]f32 = undefined;
+var last_avg_w: [engine.N_EXP]f32 = .{ 0.2, 0.2, 0.2, 0.2, 0.2 };
+var last_trace: [engine.TRACE_POINTS][engine.N_EXP]f32 = undefined;
 var last_error_code: u32 = 0;
 var peak_arena_used: usize = 0;
 
@@ -82,7 +82,7 @@ inline fn getAllocator() std.mem.Allocator {
 // API Exportada a JavaScript / TypeScript (modo punteros, zero-alloc)
 // ----------------------------------------------------------------------------
 export fn eml_version() u32 {
-    return 6;
+    return engine.VERSION;
 }
 
 export fn eml_in_ptr() [*]u8 {
@@ -127,28 +127,25 @@ export fn eml_trace_ptr() [*]const f32 {
 }
 
 export fn eml_trace_points() usize {
-    return eml.TRACE_POINTS;
+    return engine.TRACE_POINTS;
 }
 
 export fn eml_num_experts() usize {
-    return eml.N_EXP;
+    return engine.N_EXP;
 }
 
 export fn eml_default_lr() f32 {
-    return eml.DEFAULT_LR;
+    return engine.DEFAULT_LR;
 }
 
-// Calcula CRC32 (ISO-HDLC) sobre io_in_buf[0..len] usando el mismo algoritmo que Zig nativo
 export fn eml_crc32(len: usize) u32 {
     if (len > IO_BUF_SIZE) {
         last_error_code = 1;
         return 0;
     }
-    return eml.crc32(io_in_buf[0..len]);
+    return engine.crc32(io_in_buf[0..len]);
 }
 
-// Comprime io_in_buf[0..in_len] -> io_out_buf[0..out_len]
-// Retorna numero de bytes comprimidos (0 si hubo error; ver eml_last_error())
 export fn eml_compress(in_len: usize, lr: f32, record_trace: u32) usize {
     arena_offset = 0;
     last_error_code = 0;
@@ -159,9 +156,9 @@ export fn eml_compress(in_len: usize, lr: f32, record_trace: u32) usize {
     }
     const alloc = getAllocator();
     const input = io_in_buf[0..in_len];
-    const trace_ptr: ?*[eml.TRACE_POINTS][eml.N_EXP]f32 = if (record_trace != 0) &last_trace else null;
+    const trace_ptr: ?*[engine.TRACE_POINTS][engine.N_EXP]f32 = if (record_trace != 0) &last_trace else null;
 
-    const res = eml.compressRawWithTrace(alloc, input, lr, trace_ptr) catch {
+    const res = engine.compressRawWithTrace(alloc, input, lr, trace_ptr) catch {
         last_error_code = 2;
         arena_offset = 0;
         return 0;
@@ -172,15 +169,13 @@ export fn eml_compress(in_len: usize, lr: f32, record_trace: u32) usize {
         return 0;
     }
     @memcpy(io_out_buf[0..res.data.len], res.data);
-    for (0..eml.N_EXP) |i| {
+    for (0..engine.N_EXP) |i| {
         last_avg_w[i] = @floatCast(res.avg_w[i]);
     }
     arena_offset = 0;
     return res.data.len;
 }
 
-// Descomprime io_in_buf[0..comp_len] -> io_out_buf[0..orig_len]
-// Retorna orig_len si tuvo exito, o 0 si hubo error (ver eml_last_error()).
 export fn eml_decompress(comp_len: usize, orig_len: usize, lr: f32) usize {
     arena_offset = 0;
     last_error_code = 0;
@@ -193,7 +188,7 @@ export fn eml_decompress(comp_len: usize, orig_len: usize, lr: f32) usize {
 
     const alloc = getAllocator();
     const comp = io_in_buf[0..comp_len];
-    const restored = eml.decompressRaw(alloc, comp, orig_len, lr) catch {
+    const restored = engine.decompressRaw(alloc, comp, orig_len, lr) catch {
         last_error_code = 2;
         arena_offset = 0;
         return 0;
@@ -203,7 +198,6 @@ export fn eml_decompress(comp_len: usize, orig_len: usize, lr: f32) usize {
     return orig_len;
 }
 
-// Genera uno de los datasets hostiles directamente en io_in_buf[0..len]
 export fn eml_gen_dataset(dataset_id: u32, len: usize) usize {
     arena_offset = 0;
     last_error_code = 0;
@@ -215,30 +209,30 @@ export fn eml_gen_dataset(dataset_id: u32, len: usize) usize {
     const alloc = getAllocator();
 
     switch (dataset_id) {
-        0 => eml.fillRandom(buf, 0xA5A5A5A5A5A5A5A5),
-        1 => eml.fillLcg32(buf),
-        2 => eml.fillXorshift32(buf),
-        3 => eml.fillSineNoisy(buf),
-        4 => eml.fillMultiToneNoisy(buf),
-        5 => eml.fillLogisticNoisy(buf),
-        6 => eml.fillHenonNoisy(buf),
-        7 => eml.fillXor3Noisy(alloc, buf) catch {
+        0 => datasets.fillRandom(buf, 0xA5A5A5A5A5A5A5A5),
+        1 => datasets.fillLcg32(buf),
+        2 => datasets.fillXorshift32(buf),
+        3 => datasets.fillSineNoisy(buf),
+        4 => datasets.fillMultiToneNoisy(buf),
+        5 => datasets.fillLogisticNoisy(buf),
+        6 => datasets.fillHenonNoisy(buf),
+        7 => datasets.fillXor3Noisy(alloc, buf) catch {
             last_error_code = 2;
             arena_offset = 0;
             return 0;
         },
-        8 => eml.fillLcg16Noisy(buf),
-        9 => eml.fillLfsr15(buf),
+        8 => datasets.fillLcg16Noisy(buf),
+        9 => datasets.fillLfsr15(buf),
         10 => {
             const half = len / 2;
-            eml.fillRandom(buf[0..half], 777);
-            eml.fillXor3Noisy(alloc, buf[half..]) catch {
+            datasets.fillRandom(buf[0..half], 777);
+            datasets.fillXor3Noisy(alloc, buf[half..]) catch {
                 last_error_code = 2;
                 arena_offset = 0;
                 return 0;
             };
         },
-        11 => eml.fillTextXor13(buf),
+        11 => datasets.fillTextXor13(buf),
         else => {
             last_error_code = 4;
             arena_offset = 0;

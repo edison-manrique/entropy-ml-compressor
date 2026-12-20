@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   averageSpeedup,
+  averageSpeedupVsV6,
   bestBaselineBytes,
   bestBaselineName,
   calcBpb,
@@ -35,7 +36,7 @@ test('entropy RNG guard keeps expansion within +0.05%', () => {
   const entropyRows = NATIVE_BENCHMARK_ROWS.filter((r) => r.category === 'entropy');
   assert.equal(entropyRows.length, 3);
   for (const row of entropyRows) {
-    const pct = calcSavingsPct(row.v6Bytes, row.rawBytes);
+    const pct = calcSavingsPct(row.v7Bytes, row.rawBytes);
     assert.ok(pct <= 0.05, `${row.name} expanded by ${pct.toFixed(4)}%`);
   }
 });
@@ -47,7 +48,8 @@ test('metrics math helpers handle normal and edge inputs', () => {
   assert.equal(calcRatio(100, 0), 0);
   assert.equal(calcBpb(16384, 32768), 4);
   assert.equal(calcThroughputKBs(32768, 500), 64);
-  assert.ok(averageSpeedup(NATIVE_BENCHMARK_ROWS) > 2.5);
+  assert.ok(averageSpeedup(NATIVE_BENCHMARK_ROWS) > 10);
+  assert.ok(averageSpeedupVsV6(NATIVE_BENCHMARK_ROWS) > 3.5);
   assert.equal(formatBytes(512), '512 B');
   assert.equal(formatBytes(2048), '2.00 KB');
   assert.equal(formatBytes(1048576), '1.00 MB');
@@ -72,9 +74,9 @@ test('filterRows and sortRows behave deterministically', () => {
   assert.equal(q.length, 1);
   assert.equal(q[0].id, 'lfsr15');
 
-  const bySize = sortRows(NATIVE_BENCHMARK_ROWS, 'v6Bytes', 'asc');
+  const bySize = sortRows(NATIVE_BENCHMARK_ROWS, 'v7Bytes', 'asc');
   assert.equal(bySize[0].id, 'lfsr15');
-  assert.ok(bySize[0].v6Bytes < bySize[bySize.length - 1].v6Bytes);
+  assert.ok(bySize[0].v7Bytes < bySize[bySize.length - 1].v7Bytes);
 });
 
 test('shannonEntropy and verifyRoundTrip detect equality and diffs', () => {

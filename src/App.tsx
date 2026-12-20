@@ -123,10 +123,10 @@ export default function App() {
 
       <footer class={styles.statusBar}>
         <div class={styles.statusGroup}>
-          <span>Entropy ML v6</span>
+          <span>Entropy ML v7</span>
           <span aria-hidden="true">·</span>
           <span class={styles.mono}>
-            {engine() ? 'WASM ready (28 MB fixed arena)' : wasmError() ? 'WASM error' : 'Loading WASM…'}
+            {engine() ? 'WASM ready (12 MB fixed arena)' : wasmError() ? 'WASM error' : 'Loading WASM…'}
           </span>
         </div>
         <div class={`${styles.statusGroup} ${styles.hideMobile}`}>

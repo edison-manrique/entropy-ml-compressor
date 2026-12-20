@@ -4,14 +4,14 @@ pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{ .preferred_optimize_mode = .ReleaseFast });
 
-    // Binario nativo principal (Entropy ML v6 — Zig 0.17.1)
+    // Binario nativo principal (Entropy ML v7 modular — Zig 0.17.1)
     const exe_mod = b.createModule(.{
-        .root_source_file = b.path("entropy_ml_v6.zig"),
+        .root_source_file = b.path("main.zig"),
         .target = target,
         .optimize = optimize,
     });
     const exe = b.addExecutable(.{
-        .name = "entropy_ml_v6",
+        .name = "entropy_ml_v7",
         .root_module = exe_mod,
     });
     b.installArtifact(exe);
@@ -22,18 +22,18 @@ pub fn build(b: *std.Build) void {
     const run_step = b.step("bench", "Run native ReleaseFast benchmark suite");
     run_step.dependOn(&run_cmd.step);
 
-    // Tests unitarios automaticos (v6)
+    // Tests unitarios automaticos y rapidos (v7 modular)
     const test_mod = b.createModule(.{
-        .root_source_file = b.path("entropy_ml_v6.zig"),
+        .root_source_file = b.path("main.zig"),
         .target = target,
         .optimize = .ReleaseSafe,
     });
-    const tests_v6 = b.addTest(.{
+    const tests_v7 = b.addTest(.{
         .root_module = test_mod,
     });
-    const run_tests_v6 = b.addRunArtifact(tests_v6);
-    const test_step = b.step("test", "Run automated Zig unit tests for v6");
-    test_step.dependOn(&run_tests_v6.step);
+    const run_tests_v7 = b.addRunArtifact(tests_v7);
+    const test_step = b.step("test", "Run automated Zig unit tests for v7");
+    test_step.dependOn(&run_tests_v7.step);
 
     // Build WebAssembly freestanding (zero-GC, modo punteros)
     const wasm_target = b.resolveTargetQuery(.{
@@ -53,6 +53,6 @@ pub fn build(b: *std.Build) void {
     wasm.rdynamic = true;
     wasm.stack_size = 2 * 1024 * 1024;
     const install_wasm = b.addInstallFile(wasm.getEmittedBin(), "../public/entropy_ml.wasm");
-    const wasm_step = b.step("wasm", "Compile Zig engine to public/entropy_ml.wasm");
+    const wasm_step = b.step("wasm", "Compile Zig v7 engine to public/entropy_ml.wasm");
     wasm_step.dependOn(&install_wasm.step);
 }

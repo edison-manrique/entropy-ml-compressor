@@ -8,6 +8,7 @@ import {
 } from '../mods/nativeData.ts';
 import {
   averageSpeedup,
+  averageSpeedupVsV6,
   bestBaselineBytes,
   bestBaselineName,
   calcBpb,
@@ -73,9 +74,10 @@ export function BenchLab(props: BenchLabProps) {
 
   const winsCount = createMemo(() => countWinsAgainstStandards(NATIVE_BENCHMARK_ROWS));
   const avgSpeed = createMemo(() => averageSpeedup(NATIVE_BENCHMARK_ROWS));
+  const avgSpeedV6 = createMemo(() => averageSpeedupVsV6(NATIVE_BENCHMARK_ROWS));
   const maxRandomExpansion = createMemo(() => {
     const ent = NATIVE_BENCHMARK_ROWS.filter((r) => r.category === 'entropy');
-    return Math.max(...ent.map((r) => calcSavingsPct(r.v6Bytes, r.rawBytes)));
+    return Math.max(...ent.map((r) => calcSavingsPct(r.v7Bytes, r.rawBytes)));
   });
 
   const toggleSort = (field: SortField) => {
@@ -117,12 +119,12 @@ export function BenchLab(props: BenchLabProps) {
           <div class={styles.kpiNote}>100% lossless verified</div>
         </div>
         <div class={styles.kpiCell}>
-          <div class={styles.kpiLabel}>Mean Speedup vs v4</div>
+          <div class={styles.kpiLabel}>Mean Speedup vs v6</div>
           <div class={styles.kpiValue}>
-            {avgSpeed().toFixed(2)}
+            {avgSpeedV6().toFixed(2)}
             <span class={styles.kpiUnit}>×</span>
           </div>
-          <div class={styles.kpiNote}>SIMD MLP + Hybrid-CDF + O5+SSE</div>
+          <div class={styles.kpiNote}>{avgSpeed().toFixed(1)}× faster vs v4 baseline</div>
         </div>
         <div class={styles.kpiCell}>
           <div class={styles.kpiLabel}>Max RNG Expansion</div>
@@ -133,12 +135,12 @@ export function BenchLab(props: BenchLabProps) {
           <div class={styles.kpiNote}>Target guard: ≤ +0.05%</div>
         </div>
         <div class={styles.kpiCell}>
-          <div class={styles.kpiLabel}>Zig Source (32 KB)</div>
+          <div class={styles.kpiLabel}>XOR3 + 5% (32 KB)</div>
           <div class={styles.kpiValue}>
-            6,822
+            9,771
             <span class={styles.kpiUnit}>B</span>
           </div>
-          <div class={styles.kpiNote}>−618 B vs bz2 · −2,375 B vs v4</div>
+          <div class={styles.kpiNote}>−410 B vs v6 · 110.8 ms (4.1×)</div>
         </div>
       </div>
 
@@ -193,10 +195,10 @@ export function BenchLab(props: BenchLabProps) {
                   <th class={`${styles.th} ${styles.thNum}`}>zlib -9</th>
                   <th class={`${styles.th} ${styles.thNum}`}>bz2 -9</th>
                   <th class={`${styles.th} ${styles.thNum}`}>lzma -9</th>
-                  <th class={`${styles.th} ${styles.thNum}`}>EML v5</th>
+                  <th class={`${styles.th} ${styles.thNum}`}>EML v6</th>
                   <th class={`${styles.th} ${styles.thNum}`}>
-                    <button type="button" class={styles.sortBtn} onClick={() => toggleSort('v6Bytes')}>
-                      EML v6{sortArrow('v6Bytes')}
+                    <button type="button" class={styles.sortBtn} onClick={() => toggleSort('v7Bytes')}>
+                      EML v7{sortArrow('v7Bytes')}
                     </button>
                   </th>
                   <th class={`${styles.th} ${styles.thNum}`}>
@@ -205,8 +207,8 @@ export function BenchLab(props: BenchLabProps) {
                     </button>
                   </th>
                   <th class={`${styles.th} ${styles.thNum}`}>
-                    <button type="button" class={styles.sortBtn} onClick={() => toggleSort('v6CompressMs')}>
-                      Speed{sortArrow('v6CompressMs')}
+                    <button type="button" class={styles.sortBtn} onClick={() => toggleSort('v7CompressMs')}>
+                      Speed{sortArrow('v7CompressMs')}
                     </button>
                   </th>
                 </tr>
@@ -226,7 +228,7 @@ export function BenchLab(props: BenchLabProps) {
                     {(row) => {
                       const isSel = () => selectedRow().id === row.id;
                       const vsBest = () => calcGainVsBestStdPct(row);
-                      const savings = () => calcSavingsPct(row.v6Bytes, row.rawBytes);
+                      const savings = () => calcSavingsPct(row.v7Bytes, row.rawBytes);
                       return (
                         <tr
                           class={`${styles.row} ${isSel() ? styles.rowSelected : ''}`}
@@ -251,17 +253,17 @@ export function BenchLab(props: BenchLabProps) {
                             {row.lzma9Bytes.toLocaleString('en-US')}
                           </td>
                           <td class={`${styles.td} ${styles.tdNum} ${styles.mutedCell}`}>
-                            {row.v5Bytes.toLocaleString('en-US')}
+                            {row.v6Bytes.toLocaleString('en-US')}
                           </td>
                           <td class={`${styles.td} ${styles.tdNum} ${styles.v5Cell}`}>
-                            {row.v6Bytes.toLocaleString('en-US')}
+                            {row.v7Bytes.toLocaleString('en-US')}
                           </td>
                           <td class={`${styles.td} ${styles.tdNum} ${vsBest() <= 0 ? styles.winCell : ''}`}>
                             {formatSignedPct(vsBest(), 1)}
                           </td>
                           <td class={`${styles.td} ${styles.tdNum}`}>
-                            <div>{row.v6CompressMs} ms</div>
-                            <div class={styles.subCat}>{calcSpeedup(row.v4Ms, row.v6CompressMs).toFixed(2)}×</div>
+                            <div>{row.v7CompressMs.toFixed(1)} ms</div>
+                            <div class={styles.subCat}>{calcSpeedup(row.v6CompressMs, row.v7CompressMs).toFixed(2)}× vs v6</div>
                           </td>
                         </tr>
                       );
@@ -284,13 +286,13 @@ export function BenchLab(props: BenchLabProps) {
             <div class={styles.statItem}>
               <span class={styles.statLabel}>Compression ratio</span>
               <span class={styles.statValue}>
-                {calcRatio(selectedRow().rawBytes, selectedRow().v6Bytes).toFixed(2)}×
+                {calcRatio(selectedRow().rawBytes, selectedRow().v7Bytes).toFixed(2)}×
               </span>
             </div>
             <div class={styles.statItem}>
               <span class={styles.statLabel}>Bits per byte</span>
               <span class={styles.statValue}>
-                {calcBpb(selectedRow().v6Bytes, selectedRow().rawBytes).toFixed(3)} bpb
+                {calcBpb(selectedRow().v7Bytes, selectedRow().rawBytes).toFixed(3)} bpb
               </span>
             </div>
             <div class={styles.statItem}>
@@ -302,8 +304,8 @@ export function BenchLab(props: BenchLabProps) {
             <div class={styles.statItem}>
               <span class={styles.statLabel}>Native throughput (c / d)</span>
               <span class={styles.statValue}>
-                {calcThroughputKBs(selectedRow().rawBytes, selectedRow().v6CompressMs).toFixed(1)} /{' '}
-                {calcThroughputKBs(selectedRow().rawBytes, selectedRow().v6DecompressMs).toFixed(1)} KB/s
+                {calcThroughputKBs(selectedRow().rawBytes, selectedRow().v7CompressMs).toFixed(1)} /{' '}
+                {calcThroughputKBs(selectedRow().rawBytes, selectedRow().v7DecompressMs).toFixed(1)} KB/s
               </span>
             </div>
           </div>
@@ -375,7 +377,7 @@ export function BenchLab(props: BenchLabProps) {
                 <tr>
                   <th class={styles.th}>Dataset</th>
                   <th class={`${styles.th} ${styles.thNum}`}>Raw</th>
-                  <th class={`${styles.th} ${styles.thNum}`}>EML v6 WASM</th>
+                  <th class={`${styles.th} ${styles.thNum}`}>EML v7 WASM</th>
                   <th class={`${styles.th} ${styles.thNum}`}>Delta</th>
                   <th class={`${styles.th} ${styles.thNum}`}>Compress</th>
                   <th class={`${styles.th} ${styles.thNum}`}>Decompress</th>

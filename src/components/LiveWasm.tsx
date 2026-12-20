@@ -23,7 +23,7 @@ export interface LiveWasmProps {
 const WASM_DATASETS = NATIVE_BENCHMARK_ROWS.filter((r) => r.wasmDatasetId !== null);
 const SIZE_OPTIONS = [1024, 2048, 4096, 8192] as const;
 
-const DEFAULT_SAMPLE_TEXT = `// Entropy ML v6 live test payload
+const DEFAULT_SAMPLE_TEXT = `// Entropy ML v7 live test payload
 const mix = (x: number, k: number) => ((x ^ (x >>> 16)) * k) >>> 0;
 export function encodeBlock(bytes: Uint8Array): number {
   let acc = 0;
@@ -47,7 +47,7 @@ export function LiveWasm(props: LiveWasmProps) {
   const [mode, setMode] = createSignal<InputSourceMode>('dataset');
   const [datasetId, setDatasetId] = createSignal<number>(untrack(() => props.initialDatasetId));
   const [size, setSize] = createSignal<number>(4096);
-  const [lr, setLr] = createSignal<number>(0.0085);
+  const [lr, setLr] = createSignal<number>(0.011);
   const [textInput, setTextInput] = createSignal<string>(DEFAULT_SAMPLE_TEXT);
   const [uploadedFile, setUploadedFile] = createSignal<{ name: string; bytes: Uint8Array } | null>(null);
   const [busy, setBusy] = createSignal<boolean>(false);
@@ -112,7 +112,7 @@ export function LiveWasm(props: LiveWasmProps) {
     const baseName =
       mode() === 'file' && uploadedFile()
         ? uploadedFile()!.name
-        : `entropy_ml_v6_${res.inputLen}B.bin`;
+        : `entropy_ml_v7_${res.inputLen}B.bin`;
     const packed = eng.packEml6Single(baseName, res.inputBytes, res.compressedBytes);
     const copy = new Uint8Array(packed.length);
     copy.set(packed);

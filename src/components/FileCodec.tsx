@@ -80,7 +80,7 @@ export function FileCodec(props: FileCodecProps) {
     setProgress(null);
 
     if (file.size > 16 * 1024 * 1024) {
-      setErrorMsg('Browser files above 16 MB should be processed with the native Zig CLI (entropy_ml_v6 c / d).');
+      setErrorMsg('Browser files above 16 MB should be processed with the native Zig CLI (entropy_ml_v7 c / d).');
       return;
     }
 
@@ -539,7 +539,7 @@ export function FileCodec(props: FileCodecProps) {
               <p class={styles.emptyCopy}>
                 All compression and decompression runs 100% locally inside your browser using the Zig 0.17.1
                 WebAssembly engine. Files are split into deterministic chunks compatible with the native CLI
-                (entropy_ml_v6 c / d).
+                (entropy_ml_v7 c / d).
               </p>
               <div class={styles.specList}>
                 <div class={styles.specItem}>

@@ -14,8 +14,8 @@ interface BarDatum {
 
 export function ComparisonChart(props: ComparisonChartProps) {
   const bars = createMemo<BarDatum[]>(() => [
-    { label: 'EML v6', bytes: props.row.v6Bytes, color: '#1d4ed8' },
-    { label: 'EML v5', bytes: props.row.v5Bytes, color: '#64748b' },
+    { label: 'EML v7', bytes: props.row.v7Bytes, color: '#1d4ed8' },
+    { label: 'EML v6', bytes: props.row.v6Bytes, color: '#64748b' },
     { label: 'lzma -9', bytes: props.row.lzma9Bytes, color: '#b45309' },
     { label: 'bz2 -9', bytes: props.row.bz2Bytes, color: '#0f766e' },
     { label: 'zlib -9', bytes: props.row.zlib9Bytes, color: '#94a3b8' },
@@ -23,7 +23,7 @@ export function ComparisonChart(props: ComparisonChartProps) {
 
   const maxBytes = createMemo(() => {
     const r = props.row;
-    return Math.max(r.rawBytes, r.zlib9Bytes, r.bz2Bytes, r.lzma9Bytes, r.v5Bytes, r.v6Bytes, 1);
+    return Math.max(r.rawBytes, r.zlib9Bytes, r.bz2Bytes, r.lzma9Bytes, r.v6Bytes, r.v7Bytes, 1);
   });
 
   const width = 350;
@@ -76,8 +76,8 @@ export function ComparisonChart(props: ComparisonChartProps) {
                   x={0}
                   y={y() + 11}
                   font-size="11"
-                  fill={bar.label === 'EML v6' ? '#0f172a' : '#475569'}
-                  font-weight={bar.label === 'EML v6' ? '600' : '400'}
+                  fill={bar.label === 'EML v7' ? '#0f172a' : '#475569'}
+                  font-weight={bar.label === 'EML v7' ? '600' : '400'}
                   font-family="JetBrains Mono, monospace"
                 >
                   {bar.label}
@@ -103,8 +103,8 @@ export function ComparisonChart(props: ComparisonChartProps) {
                   y={y() + 11}
                   text-anchor="end"
                   font-size="10.5"
-                  fill={bar.label === 'EML v6' ? '#1d4ed8' : '#334155'}
-                  font-weight={bar.label === 'EML v6' ? '600' : '400'}
+                  fill={bar.label === 'EML v7' ? '#1d4ed8' : '#334155'}
+                  font-weight={bar.label === 'EML v7' ? '600' : '400'}
                   font-family="JetBrains Mono, monospace"
                 >
                   {bar.bytes.toLocaleString('en-US')} B

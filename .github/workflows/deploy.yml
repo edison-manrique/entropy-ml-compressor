@@ -45,7 +45,7 @@ jobs:
 
       - name: Run Zig unit tests
         run: |
-          zig test zig/entropy_ml_v6.zig -O ReleaseSafe
+          zig test zig/main.zig -O Debug
 
       - name: Compile Zig engine to WebAssembly
         run: npm run zig:wasm

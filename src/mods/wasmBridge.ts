@@ -93,7 +93,7 @@ export interface FileDecompressResult {
 
 const ERROR_MESSAGES: Record<number, string> = {
   1: 'Block exceeds the 2 MB WASM I/O arena limit.',
-  2: 'Out of memory inside the 28 MB fixed Zig arena.',
+  2: 'Out of memory inside the 12 MB fixed Zig arena.',
   3: 'Compressed block exceeded the 2 MB I/O buffer.',
   4: 'Unknown dataset generator ID.',
 };

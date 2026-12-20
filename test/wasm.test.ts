@@ -6,10 +6,10 @@ import { crc32 } from '../src/mods/fileFormat';
 
 const wasmBytes = fs.readFileSync(new URL('../public/entropy_ml.wasm', import.meta.url));
 
-test('Zig 0.17.1 WASM engine loads, reports v6, and has zero arena leaks across hostile datasets', async () => {
+test('Zig 0.17.1 WASM engine loads, reports v7, and has zero arena leaks across hostile datasets', async () => {
   const engine = await EntropyWasmEngine.instantiate(wasmBytes);
-  assert.equal(engine.version, 6);
-  assert.ok(engine.arenaCapacity >= 24 * 1024 * 1024);
+  assert.equal(engine.version, 7);
+  assert.ok(engine.arenaCapacity >= 10 * 1024 * 1024);
 
   const cases = [
     { id: 0, maxRatio: 1.01 }, // urandom

@@ -1,6 +1,6 @@
 import type { BenchmarkRow, DatasetCategory } from './nativeData.ts';
 
-export type SortField = 'name' | 'v6Bytes' | 'savings' | 'gainVsBestStd' | 'v6CompressMs';
+export type SortField = 'name' | 'v7Bytes' | 'savings' | 'gainVsBestStd' | 'v7CompressMs';
 export type SortDir = 'asc' | 'desc';
 
 export function calcSavingsPct(compressedBytes: number, rawBytes: number): number {
@@ -37,7 +37,7 @@ export function bestBaselineName(row: Pick<BenchmarkRow, 'zlib9Bytes' | 'bz2Byte
 export function calcGainVsBestStdPct(row: BenchmarkRow): number {
   const best = bestBaselineBytes(row);
   if (best <= 0) return 0;
-  return ((row.v6Bytes - best) / best) * 100;
+  return ((row.v7Bytes - best) / best) * 100;
 }
 
 export function calcSpeedup(baseMs: number, fastMs: number): number {
@@ -48,7 +48,7 @@ export function calcSpeedup(baseMs: number, fastMs: number): number {
 export function countWinsAgainstStandards(rows: readonly BenchmarkRow[]): number {
   let wins = 0;
   for (const row of rows) {
-    if (row.v6Bytes <= bestBaselineBytes(row)) wins += 1;
+    if (row.v7Bytes <= bestBaselineBytes(row)) wins += 1;
   }
   return wins;
 }
@@ -80,14 +80,14 @@ export function sortRows(
     switch (field) {
       case 'name':
         return a.name.localeCompare(b.name) * mult;
-      case 'v6Bytes':
-        return (a.v6Bytes - b.v6Bytes) * mult;
+      case 'v7Bytes':
+        return (a.v7Bytes - b.v7Bytes) * mult;
       case 'savings':
-        return (calcSavingsPct(a.v6Bytes, a.rawBytes) - calcSavingsPct(b.v6Bytes, b.rawBytes)) * mult;
+        return (calcSavingsPct(a.v7Bytes, a.rawBytes) - calcSavingsPct(b.v7Bytes, b.rawBytes)) * mult;
       case 'gainVsBestStd':
         return (calcGainVsBestStdPct(a) - calcGainVsBestStdPct(b)) * mult;
-      case 'v6CompressMs':
-        return (a.v6CompressMs - b.v6CompressMs) * mult;
+      case 'v7CompressMs':
+        return (a.v7CompressMs - b.v7CompressMs) * mult;
     }
   });
 }
@@ -137,7 +137,16 @@ export function averageSpeedup(rows: readonly BenchmarkRow[]): number {
   if (rows.length === 0) return 0;
   let total = 0;
   for (const r of rows) {
-    total += calcSpeedup(r.v4Ms, r.v6CompressMs);
+    total += calcSpeedup(r.v4Ms, r.v7CompressMs);
+  }
+  return total / rows.length;
+}
+
+export function averageSpeedupVsV6(rows: readonly BenchmarkRow[]): number {
+  if (rows.length === 0) return 0;
+  let total = 0;
+  for (const r of rows) {
+    total += calcSpeedup(r.v6CompressMs, r.v7CompressMs);
   }
   return total / rows.length;
 }
